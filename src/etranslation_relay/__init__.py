@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import os
+import re
 import socket
 import sys
 
@@ -18,6 +20,20 @@ from .store import Store
 from .worker import Worker
 
 log = logging.getLogger("etranslation_relay")
+
+
+_CALLBACK_TOKEN = re.compile(r"(/callback/[^/]+/)[^/]+")
+
+
+class RedactCallbackTokens(logging.Filter):
+    """Keeps callback signatures out of the access log."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                _CALLBACK_TOKEN.sub(r"\1<redacted>", a) if isinstance(a, str) else a
+                for a in record.args)
+        return True
 
 
 class PortRouter:
@@ -57,7 +73,8 @@ async def serve(settings: Settings) -> None:
         sockets = [_listen(settings.api_host, settings.api_port),
                    _listen(settings.callback_host, settings.callback_port)]
         server = uvicorn.Server(uvicorn.Config(router, lifespan="off", proxy_headers=False,
-                                               log_level="info"))
+                                               server_header=False, log_level="info"))
+        logging.getLogger("uvicorn.access").addFilter(RedactCallbackTokens())
         log.info("API on %s:%s, callbacks on %s:%s, eTranslation calls back at %s/callback/...",
                  settings.api_host, settings.api_port, settings.callback_host,
                  settings.callback_port, settings.public_url)
@@ -72,6 +89,7 @@ async def serve(settings: Settings) -> None:
 
 
 def main() -> None:
+    os.umask(0o077)  # the database is readable by this user only
     logging.basicConfig(level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     try:

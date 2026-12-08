@@ -144,6 +144,22 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8795/v1/translations/<i
 - `GET /healthz`: no token needed; shows how many jobs are queued and submitted.
 - `GET /docs`: interactive API documentation.
 
+## Security
+
+- Only the callback port needs to be reachable from the internet, and only for
+  `POST /callback/...`. The client API, `/healthz` and the API documentation are
+  on the other port.
+- Each callback address carries an HMAC-SHA256 signature of its job ID, made
+  with `ETR_CALLBACK_SECRET`. The relay checks it before reading the request
+  body and answers a wrong signature and an unknown job with the same 404.
+- A result for a finished job is ignored, so a repeated or replayed callback
+  cannot change a translation.
+- Signatures are removed from the access log.
+- The Docker image runs as an unprivileged user. `compose.yaml` adds a
+  read-only filesystem, no Linux capabilities, `no-new-privileges`, memory and
+  process limits, and binds both ports to `127.0.0.1`. The job database lives
+  in the `relay-data` volume and is readable only by the relay's user.
+
 ## Retries and limits
 
 - A full quota (error `-11200`) makes the relay wait 30 seconds and try again.

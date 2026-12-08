@@ -10,5 +10,16 @@ services:
       - "127.0.0.1:8795:8795"   # client API
       - "127.0.0.1:8796:8796"   # callbacks from eTranslation
     volumes:
-      - ./data:/data
+      - relay-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 256m
+    pids_limit: 100
+
+volumes:
+  relay-data:

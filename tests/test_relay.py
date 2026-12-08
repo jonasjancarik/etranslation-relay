@@ -288,3 +288,13 @@ def test_settings_from_env():
         Settings.from_env({**env, "ETR_CALLBACK_SECRET": "short"})
     with pytest.raises(ConfigError):
         Settings.from_env({**env, "ETR_CALLBACK_PORT": "8795"})
+
+
+def test_access_log_hides_callback_signatures():
+    import logging
+    from etranslation_relay import RedactCallbackTokens
+
+    record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
+                               ("1.2.3.4:5", "POST", "/callback/abc123/" + "f" * 64 + "/delivery", "1.1", 204), None)
+    RedactCallbackTokens().filter(record)
+    assert record.getMessage() == '1.2.3.4:5 - "POST /callback/abc123/<redacted>/delivery HTTP/1.1" 204'
