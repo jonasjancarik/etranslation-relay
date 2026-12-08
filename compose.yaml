@@ -4,7 +4,11 @@ services:
     restart: unless-stopped
     env_file: .env
     ports:
-      - "8795:8795"   # client API: keep it on your private network
-      - "8796:8796"   # callbacks: the only port to make public
+      # Both ports listen on this machine only. Point your tunnel or reverse
+      # proxy at the callback port; change the API binding only if programs on
+      # other machines need it.
+      - "127.0.0.1:8795:8795"   # client API
+      - "127.0.0.1:8796:8796"   # callbacks from eTranslation
     volumes:
       - ./data:/data
+    mem_limit: 256m
