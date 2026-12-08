@@ -1,0 +1,10 @@
+services:
+  etranslation-relay:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8795:8795"   # client API: keep it on your private network
+      - "8796:8796"   # callbacks: the only port to make public
+    volumes:
+      - ./data:/data

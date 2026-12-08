@@ -1,0 +1,27 @@
+[project]
+name = "etranslation-relay"
+version = "0.1.0"
+description = "A self-hosted relay that turns the EU eTranslation callback API into one you can call and poll"
+authors = [
+    { name = "Jonáš Jančařík" }
+]
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.165.2",
+    "httpx>=0.29.0",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[project.scripts]
+etranslation-relay = "etranslation_relay:main"
+
+[build-system]
+requires = ["uv_build>=0.12.1,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
